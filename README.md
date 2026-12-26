@@ -4,9 +4,7 @@
 
 **Project untuk Hackathon 303: Berantas Web Ilegal di Indonesia, yang diselenggarakan oleh IMPHNEN.**
 
-Hydra membantu melacak jaringan situs judi online (judol). Masukkan satu domain, lalu Hydra mencari situs lain yang memakai rekening, keyword, dan antarmuka yang sama, dan menyusun temuannya menjadi dossier.
-
-**[Coba Hydra](https://hydra-production-bcc6b133.up.railway.app/)**
+Hydra membantu melacak jaringan situs judi online (judol). Masukkan satu domain, lalu Hydra mencari situs lain yang memakai rekening, keyword, dan antarmuka yang sama, dan menyusun temuannya menjadi dossier. Hydra dijalankan secara lokal dengan Python dan Chrome.
 
 ## Tentang Hackathon 303
 
@@ -35,7 +33,7 @@ Python, FastAPI, Jinja2, SQLite, httpx, selectolax, scikit-learn, dan Chromium h
 
 - Hydra hanya membaca halaman publik.
 - Keterkaitan antarsitus adalah kandidat untuk diperiksa manual, bukan bukti otomatis bahwa pemiliknya sama.
-- Versi online dibatasi 5 pemeriksaan per hari untuk semua pengunjung dan belum menyertakan screenshot langsung.
+- Hydra dijalankan di komputer sendiri; setiap pemeriksaan membuka halaman situs kandidat, jadi butuh koneksi internet dan Chrome/Edge.
 
 ## Source code
 
