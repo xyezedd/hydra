@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+{% if ev.http_only %}<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">{% endif %}
+<title>Dossier {{ ev.seed }}</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm; }
+  body { font: 9.5pt/1.45 "Segoe UI", Arial, sans-serif; color: #17231d; }
+  h1 { font-size: 23pt; margin: 16px 0 18px; line-height: 1.15; }
+  h2 { font-size: 14pt; border-bottom: 2px solid #17231d; padding-bottom: 5px; margin: 0 0 12px; }
+  h3 { font-size: 10.5pt; margin: 10px 0 4px; }
+  section { break-before: page; }
+  section:first-of-type { break-before: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 4px 0 8px; table-layout: fixed; }
+  th, td { border: 1px solid #aebbb3; padding: 4px 6px; text-align: left; vertical-align: top; word-break: break-word; }
+  th { background: #e9f0eb; }
+  pre { font: 7.5pt/1.3 Consolas, monospace; white-space: pre-wrap; word-break: break-all; background: #f6f6f6; border: 1px solid #ccc; padding: 5px; margin: 4px 0; }
+  .mark { color: #fff; font-size: 1pt; }
+  .muted { color: #555; }
+  .shot { max-width: 100%; max-height: 120mm; border: 1px solid #666; display: block; margin: 4px 0; }
+  .cap { font-size: 8pt; color: #333; margin-bottom: 6px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid img { max-height: 70mm; width: 100%; object-fit: cover; object-position: top; border: 1px solid #666; }
+  .cluster-proof { max-height: 65mm; }
+  .ok { color: #070; } .warn { color: #a50; }
+  .kv td:first-child { width: 28%; font-weight: 600; }
+  .kicker { font-size: 8pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; border-bottom: 2px solid #17231d; padding-bottom: 8px; }
+</style>
+</head>
+<body>
+{% set sp = ev.seed_page %}
+
+<section>
+<span class="mark">[S:sampul]</span>
+<div class="kicker">Hackathon 303 / Berantas Web Ilegal di Indo</div>
+<h1>Dossier Temuan<br>{{ ev.seed }}</h1>
+<table class="kv">
+  <tr><td>Submission ID</td><td>{{ claims.submission_id }}</td></tr>
+  {% if claims.team %}<tr><td>Tim</td><td>{{ claims.team }}</td></tr>{% endif %}
+  <tr><td>Seed domain</td><td>{{ ev.seed }}</td></tr>
+  <tr><td>Kategori</td><td>{{ claims.category_claim }} (indikasi: {{ sp.reasons | join('; ') }})</td></tr>
+  <tr><td>Waktu temuan</td><td>{{ ev.found_at }} (pengambilan halaman pertama)</td></tr>
+  <tr><td>Klaster</td><td>{{ ev.members | selectattr('level','equalto','Kuat') | list | length }} domain Kuat, {{ ev.members | selectattr('level','equalto','Sedang') | list | length }} Sedang (dedup eTLD+1)</td></tr>
+</table>
+<h3>Ringkasan</h3>
+<p>{% if ev.ai_summary %}{{ ev.ai_summary }}{% else %}Situs {{ ev.seed }} ("{{ sp.title }}") aktif dengan HTTP {{ sp.status }} di IP {{ sp.ip }} ({{ ev.ip.asn or '-' }}).
+Ditemukan {{ sp.keywords.kata | length }} kata kunci judi, {{ ev.payments | length }} instrumen pembayaran, dan {{ ev.members | selectattr('level','equalto','Kuat') | list | length }} domain lain yang tertaut dengan minimal dua kelas sinyal.{% endif %}</p>
+<h3>Tabel klaim</h3>
+<table>
+  <tr><th style="width:24%">item_code</th><th>Dasar klaim</th><th style="width:8%">Poin</th><th style="width:10%">Bukti</th></tr>
+  {% set why = {} %}{% for c, s, r in auto %}{% set _ = why.update({c: r}) %}{% endfor %}
+  {% for c in claims.claims %}
+  <tr><td>{{ c.item_code }}</td><td>{{ why.get(c.item_code) or ('manual, ref ' ~ (c.ref_id or '-')) }}</td><td>{{ points.get(c.item_code, '?') }}</td><td>Hal. {{ c.evidence_page }}</td></tr>
+  {% endfor %}
+</table>
+<p class="muted">Poin di atas adalah skala resmi per item, bukan skor. Penentuan valid dan skor sepenuhnya oleh panitia.</p>
+<h3>Pernyataan integritas</h3>
+<p>Seluruh bukti diambil dari halaman publik tanpa login, tanpa mengisi formulir, tanpa pemindaian port, dan tanpa akses berkas sensitif (.env, .git, backup, panel admin).
+{% if ev.http_only %}Pemeriksaan publik mencatat respons HTTP dan ciri yang diekstraksi dari halaman. Screenshot langsung tidak tersedia.{% else %}Screenshot dibuat saat pengambilan dan memuat URL serta waktu di keterangannya.{% endif %}
+Data pribadi korban atau pengguna diredaksi; yang ditampilkan hanya nama dan nomor rekening/e-wallet/NMID yang terpampang di situs.
+{% if ev.ai_calls %}AI (deepseek/deepseek-v4.1-flash:uncensored via Netra) dipakai untuk {% if ev.ai_summary %}ringkasan sampul{% elif ev.ai_text_check %}pemeriksaan kata kunci{% elif ev.ai_report %}draf laporan abuse{% endif %}; AI tidak menentukan klaim, level, atau skor.{% endif %}</p>
+</section>
+
+<section>
+<span class="mark">[S:claims]</span>
+<h2>1. Blok klaim terstruktur (claims.json)</h2>
+<p>Salinan dari berkas claims.json yang diunduh terpisah. Setiap nomor halaman merujuk ke PDF ini.</p>
+<pre>{{ claims_json }}</pre>
+</section>
+
+<section>
+<span class="mark">[S:aktif]</span>
+<h2>2. Bukti situs aktif saat diperiksa</h2>
+{# Sebelum tabel: tabel/header yang panjang tidak boleh mendorong screenshot keluar dari halaman yang dirujuk EVID_BASIC. #}
+{% if ev.seed_shot %}<img class="shot" src="{{ ev.seed_shot }}"><div class="cap">Screenshot {{ sp.final_url }} · diambil {{ sp.fetched_at }} (Chrome headless, IP {{ sp.ip }})</div>{% endif %}
+<table class="kv">
+  <tr><td>URL awal → akhir</td><td>{{ sp.url }} → {{ sp.final_url }}</td></tr>
+  <tr><td>Status / waktu</td><td>HTTP {{ sp.status }} · {{ sp.fetched_at }} · {{ sp.bytes }} byte · sha256 {{ sp.sha256[:24] }}…</td></tr>
+  <tr><td>Sumber DOM</td><td>{% if sp.get('rendered') %}Chrome headless (--dump-dom): HTML statis tipis, isi diambil setelah render JavaScript{% else %}HTML statis (httpx){% endif %}</td></tr>
+  <tr><td>IP (DoH dns.google)</td><td>{{ sp.ips | join(', ') }}</td></tr>
+  <tr><td>ASN / jaringan</td><td>{{ ev.ip.asn or '-' }} · {{ ev.ip.net or '' }} · {{ ev.ip.geo or '' }} · abuse: {{ ev.ip.abuse or '-' }}</td></tr>
+  <tr><td>Name server</td><td>{{ ev.ns or (ev.rdap.ns | join(', ')) or '-' }}</td></tr>
+  <tr><td>WHOIS (RDAP)</td><td>domain terdaftar {{ ev.rdap_domain or ev.reg }}{% if (ev.rdap_domain or ev.reg) != ev.reg %} (tanggal milik platform, bukan subdomain seed){% endif %} · registrar {{ ev.rdap.registrar or '-' }} · dibuat {{ ev.rdap.created or '-' }} · kedaluwarsa {{ ev.rdap.expires or '-' }} · abuse {{ ev.rdap.abuse or '-' }}</td></tr>
+  <tr><td>TLS</td><td>{{ sp.cert_issuer or '-' }} · terbit {{ sp.cert_not_before or '-' }} · SAN {{ sp.cert_san[:8] | join(', ') }}{% if sp.tls_error %} · <span class="warn">galat: {{ sp.tls_error }}</span>{% endif %}</td></tr>
+  <tr><td>Arsip</td><td>{% if ev.wayback %}{{ ev.wayback.url }}{% else %}-{% endif %}</td></tr>
+  <tr><td>Fingerprint</td><td>{% for k, v in sp.fingerprint.items() %}{{ k }}: {{ v if v is string else v | join(', ') }}{% if not loop.last %} · {% endif %}{% endfor %}</td></tr>
+</table>
+<h3>Header HTTP</h3>
+<pre>HTTP {{ sp.status }}
+{% for k, v in sp.headers.items() %}{{ k }}: {{ v }}
+{% endfor %}{% for c in sp.chain %}redirect: {{ c.url }} ({{ c.status }}) → {{ c.to }}
+{% endfor %}</pre>
+</section>
+
+<section>
+<span class="mark">[S:judol]</span>
+<h2>3. Elemen judi daring</h2>
+<table class="kv">
+  <tr><td>Judul</td><td>{{ sp.title }}</td></tr>
+  <tr><td>Kata kunci</td><td>{{ sp.keywords.kata | join(', ') }}</td></tr>
+  <tr><td>Deposit / WD / bonus</td><td>{{ sp.keywords.transaksi | join(', ') }}</td></tr>
+  <tr><td>RTP</td><td>{{ sp.keywords.rtp | join(' · ') or '-' }}</td></tr>
+  <tr><td>Pasaran</td><td>{{ sp.keywords.pasaran | join(', ') or '-' }}</td></tr>
+  <tr><td>Klaim legal (footer/ToS)</td><td>{{ sp.legal | join(', ') or '-' }}</td></tr>
+</table>
+{% if ev.seed_shot %}<img class="shot cluster-proof" src="{{ ev.seed_shot }}"><div class="cap">Screenshot {{ sp.final_url }} · diambil {{ sp.fetched_at }}; periksa elemen yang terlihat pada gambar.</div>{% endif %}
+<p class="muted">Teks mentah halaman tidak dicetak agar nomor telepon/email pribadi atau NIK yang kebetulan ada di halaman tidak ikut terpublikasi. Elemen yang diklaim tercantum di tabel dan screenshot; periksa screenshot sebelum submit.</p>
+{% if ev.ai_text_check %}<h3>Pemeriksaan teks (AI, pendukung)</h3><pre>{{ ev.ai_text_check }}</pre>{% endif %}
+{% if ev.pages %}<h3>Halaman internal yang diambil</h3>
+<table><tr><th>URL</th><th style="width:30%">Judul</th><th style="width:12%">Label</th><th style="width:20%">Waktu</th></tr>
+{% for p in ev.pages %}<tr><td>{{ p.url }}</td><td>{{ p.title }}</td><td>{{ p.label }} ({{ p.relevan }})</td><td>{{ p.fetched_at }}</td></tr>{% endfor %}</table>{% endif %}
+</section>
+
+<section>
+<span class="mark">[S:klaster]</span>
+<h2>4. Klaster domain</h2>
+<p>Aturan: anggota Kuat = skor tautan ≥ {{ T.KUAT }} dan ≥ 2 kelas sinyal berbeda (non-infra), lolos gerbang relevansi judi, dan hidup. IP/NS/ASN tidak pernah berdiri sendiri.
+Dedup ke eTLD+1. Kandidat: {{ ev.discovery.candidates }} · diambil: {{ ev.discovery.fetched }} · gagal/mati: {{ ev.discovery.errors }}.</p>
+{% set kuat = ev.members | selectattr('level', 'equalto', 'Kuat') | list %}
+{% set bukti = kuat | selectattr('shot') | list %}
+{% if bukti %}
+<h3>Bukti visual dan sinyal klaster</h3>
+<table><tr><th>Domain</th><th>Kelas sinyal</th><th>Terkait dengan</th></tr>
+<tr><td>{{ ev.seed }}</td><td>Seed, screenshot di bagian Bukti aktif</td><td>Domain awal</td></tr>
+{% for m in kuat[:4] %}<tr><td>{{ m.host }}</td><td>{{ m.classes | join(', ') }}</td><td>{{ m.to }}</td></tr>{% endfor %}</table>
+<img class="shot cluster-proof" src="{{ bukti[0].shot }}"><div class="cap">Screenshot {{ bukti[0].final_url }} · diambil {{ bukti[0].fetched_at }}. Screenshot seed ada di halaman Bukti aktif.</div>
+{% endif %}
+<h3>Daftar kandidat dan sinyal</h3>
+<table>
+  <tr><th style="width:4%">#</th><th style="width:22%">Domain</th><th style="width:9%">Level</th><th style="width:7%">Tautan</th><th style="width:18%">Kelas sinyal</th><th>Sinyal (nilai) · ditaut ke</th><th style="width:12%">HTTP · IP</th></tr>
+  {% for m in ev.members %}
+  <tr><td>{{ loop.index }}</td><td>{{ m.host }}</td><td>{{ m.level }}</td><td>{{ m.tautan }}</td><td>{{ m.classes | join(', ') }}</td>
+      <td>{% for s in m.signals[:6] %}{{ s.kind }}={{ (s.value|string)[:40] }}{% if not loop.last %}; {% endif %}{% endfor %} · ke {{ m.to }}</td>
+      <td>{{ m.status }} · {{ m.ip }}</td></tr>
+  {% endfor %}
+</table>
+{% if ev.link_alt %}<h3>Halaman link alternatif / mirror</h3>
+{% for p in ev.link_alt %}<p>{{ p.url }}: {{ p.mirrors | join(', ') }}</p>{% if p.shot %}<img class="shot" src="{{ p.shot }}"><div class="cap">Screenshot {{ p.url }}</div>{% endif %}{% endfor %}{% endif %}
+<h3>Sinyal seed</h3>
+<pre>{{ ev.seed_features | join('\n') }}</pre>
+<h3>Hash favicon/aset (dihitung Hydra, dicari di urlscan hash:)</h3>
+<table><tr><th style="width:10%">Jenis</th><th style="width:40%">URL</th><th>sha256</th><th style="width:10%">Scan</th></tr>
+{% for h in ev.discovery.hashes %}<tr><td>{{ h.kind }}</td><td>{{ h.url }}</td><td>{{ h.sha256 }}</td><td>{{ h.urlscan_total }}{% if h.common %} (umum){% endif %}</td></tr>{% endfor %}</table>
+<h3>Peta jaringan</h3>
+<svg width="{{ graph.w }}" height="{{ graph.h }}" viewBox="0 0 {{ graph.w }} {{ graph.h }}" style="max-width:100%">
+  {% for a, b, lv, cls in graph.edges %}<line x1="{{ a[0] }}" y1="{{ a[1] }}" x2="{{ b[0] }}" y2="{{ b[1] }}" stroke="{{ '#b00' if lv == 'Kuat' else '#999' }}" stroke-width="{{ 1.6 if lv == 'Kuat' else 0.8 }}"/>{% endfor %}
+  {% for n, x, y, s in graph.nodes %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ 7 if s else 4 }}" fill="{{ '#000' if s else '#b00' }}"/><text x="{{ x + 6 }}" y="{{ y - 4 }}" font-size="7">{{ n }}</text>{% endfor %}
+</svg>
+{% if ev.timeline %}<h3>Timeline rotasi domain</h3>
+<table><tr><th style="width:14%">Tanggal</th><th style="width:40%">Domain</th><th>Peristiwa</th></tr>
+{% for t in ev.timeline %}<tr><td>{{ t[0] }}</td><td>{{ t[1] }}</td><td>{{ t[2] }}</td></tr>{% endfor %}</table>{% endif %}
+{% set shots = ev.members | selectattr('shot') | list %}
+{% if shots %}<h3>Screenshot anggota</h3><div class="grid">
+{% for m in shots %}<div><img src="{{ m.shot }}"><div class="cap">{{ m.final_url }} · {{ m.fetched_at }}</div></div>{% endfor %}</div>{% endif %}
+</section>
+
+<section>
+<span class="mark">[S:bayar]</span>
+<h2>5. Instrumen pembayaran</h2>
+{% if ev.payments %}
+<table><tr><th style="width:10%">Jenis</th><th style="width:14%">Penyedia</th><th style="width:22%">Nomor / NMID</th><th style="width:20%">Nama terpampang</th><th>Sumber</th></tr>
+{% for p in ev.payments %}<tr><td>{{ p.type }}</td><td>{{ p.provider }}</td><td>{{ p.number }}{% if p.prefix %} (prefix {{ p.prefix }}){% endif %}</td><td>{{ p.name or '-' }}</td><td>{{ p.source }}</td></tr>{% endfor %}</table>
+{% else %}<p>Tidak ada instrumen pembayaran yang terpampang di halaman publik (umumnya hanya tampil setelah login; Hydra tidak login).</p>{% endif %}
+<table class="kv">
+  <tr><td>Minimum deposit/WD</td><td>{{ (sp.min_depo + (ev.pages | map(attribute='min_depo') | sum(start=[]))) | unique | join(', ') or '-' }}</td></tr>
+  <tr><td>Jam layanan</td><td>{{ (sp.jam + (ev.pages | map(attribute='jam') | sum(start=[]))) | unique | join(', ') or '-' }}</td></tr>
+</table>
+{% if ev.seed_shot and sp.payments %}<img class="shot cluster-proof" src="{{ ev.seed_shot }}"><div class="cap">Screenshot {{ sp.final_url }} · {{ sp.fetched_at }} · data pembayaran yang tampak di halaman awal.</div>{% endif %}
+{% for p in ev.pages if p.shot and p.payments %}<img class="shot" src="{{ p.shot }}"><div class="cap">Screenshot {{ p.url }} · {{ p.fetched_at }}</div>{% endfor %}
+</section>
+
+<section>
+<span class="mark">[S:iklan]</span>
+<h2>6. Iklan, pelacak, dan redirect</h2>
+<table class="kv">
+  <tr><td>Ad network</td><td>{{ sp.adnets | join(', ') or '-' }}</td></tr>
+  <tr><td>Pelacak</td><td>{% for k, v in sp.trackers.items() %}{{ k }}: {{ v | join(', ') }}{% if not loop.last %} · {% endif %}{% endfor %}{% if not sp.trackers %}-{% endif %}</td></tr>
+  <tr><td>Afiliasi / referral</td><td>{{ sp.affiliates | join(', ') or '-' }}</td></tr>
+  <tr><td>APK / Play Store</td><td>{{ (sp.apks + (ev.pages | map(attribute='apks') | sum(start=[]))) | unique | join(', ') or '-' }}</td></tr>
+</table>
+{% if ev.redirects %}<h3>Rantai redirect</h3>
+<table><tr><th>Dari → ke</th><th style="width:40%">Bukti</th></tr>
+{% for r in ev.redirects %}<tr><td>{{ r.url }}{% if r.to %} → {{ r.to }} ({{ r.status }}){% endif %}</td><td>{{ r.ref or 'fetch Hydra' }}</td></tr>{% endfor %}</table>{% endif %}
+</section>
+
+<section>
+<span class="mark">[S:metode]</span>
+<h2>7. Metode dan keterbatasan</h2>
+<ol>
+  <li>Normalisasi seed ke eTLD+1 (Public Suffix List). DNS lewat DoH dns.google karena resolver ISP Indonesia mengembalikan halaman blokir; koneksi dipin ke IP hasil DoH dengan SNI asli.</li>
+  <li>Pengambilan halaman publik dengan httpx: timeout {{ T.TIMEOUT }} dtk, maks {{ T.MAX_BYTES // 1000 }} KB, maks {{ T.MAX_REDIRECTS }} redirect, IP privat ditolak di setiap hop.</li>
+  <li>Ekstraksi ciri: rekening/e-wallet/QRIS/VA, WhatsApp/Telegram, ID pelacak, hash sha256 favicon dan aset, APK, SAN sertifikat, SimHash teks dan DOM, pHash screenshot.</li>
+  <li>Pencarian domain terkait: link keluar dan halaman link alternatif, urlscan.io (hash aset, merek di judul, riwayat domain), crt.sh, kolam lokal, tebakan pola nama lewat DNS. BFS maks kedalaman {{ T.MAX_DEPTH }}.</li>
+  <li>Penilaian dengan aturan deterministik (thresholds.py). AI hanya menerima ringkasan tanpa nomor rekening, nama pemilik, kontak, atau teks mentah situs; AI tidak menentukan klaim, level, atau skor.</li>
+  <li>{% if ev.http_only %}PDF dicetak dari dossier lokal dengan Chrome headless. Pemeriksaan publik tidak merender situs target di Chrome.{% else %}Screenshot dan PDF dibuat dengan Chrome headless.{% endif %} Nomor halaman bukti dibaca dari text layer PDF ini.</li>
+</ol>
+<h3>Pemakaian AI</h3>
+{% if ev.ai_calls %}<p>{{ ev.ai_calls }} panggilan berhasil ke deepseek/deepseek-v4.1-flash:uncensored via Netra (api.netraruntime.com).
+{% if ev.ai_summary %}Ringkasan sampul dibuat dengan AI. {% endif %}{% if ev.ai_text_check %}Kata kunci hasil ekstraksi diperiksa dengan AI. {% endif %}{% if ev.ai_report %}Draf laporan abuse disusun dengan AI. {% endif %}Panggilan berhasil tercatat di ledger Hydra; respons gagal tidak diklaim sebagai pekerjaan AI.</p>
+{% else %}<p>Tidak ada panggilan AI pada run ini.</p>{% endif %}
+{% if ev.ai_rejected %}<p>{{ ev.ai_rejected }} permintaan ke Netra ditolak dengan HTTP 401 (key tidak valid atau telah dicabut). Permintaan tersebut tercatat di ledger, tetapi model tidak memprosesnya; karena itu ai_used tidak dicantumkan di claims.json. Tidak ada nilai key yang dicetak dalam dossier.</p>{% endif %}
+<h3>Keterbatasan</h3>
+<p>Kemiripan teknis atau visual tidak membuktikan kepemilikan sendirian, karena itu klaster butuh dua kelas sinyal. Nama di sertifikat dan label urlscan dari pihak lain adalah petunjuk.
+Situs dengan render JavaScript, cloaking, atau blokir geografis bisa terbaca kosong dan ditandai "Tidak yakin". Rekening yang hanya tampil setelah login tidak tercatat.</p>
+</section>
+
+<section>
+<span class="mark">[S:tindakan]</span>
+<h2>8. Tindakan dan status</h2>
+<h3>Status blokir dari jaringan Indonesia</h3>
+<table class="kv">
+  <tr><td>Resolver ISP</td><td>{{ ev.block.system_ips | join(', ') or 'tidak menjawab' }} {% for ip, p in ev.block.ptr.items() %}({{ ip }} → {{ p or 'tanpa PTR' }}) {% endfor %}</td></tr>
+  <tr><td>DNS publik (DoH)</td><td>{{ ev.block.doh_ips | join(', ') }}</td></tr>
+  <tr><td>Kesimpulan</td><td>{% if ev.block.blocked %}<b>Diblokir</b>: resolver ISP mengarah ke server blokir{% elif ev.block.mismatch %}Jawaban berbeda, periksa manual{% else %}Belum terblokir di jaringan pemeriksa{% endif %} · dicek {{ ev.block.checked_at }}</td></tr>
+</table>
+{% if manual %}<h3>Laporan terkirim</h3>
+<table><tr><th style="width:18%">Item</th><th style="width:20%">Ref ID</th><th>Keterangan</th></tr>
+{% for m in manual %}<tr><td>{{ m.item_code }}</td><td>{{ m.ref_id or '-' }}</td><td>{{ m.note or '' }}</td></tr>{% endfor %}</table>
+{% for m in manual if m.shot %}<img class="shot" src="{{ m.shot }}"><div class="cap">{{ m.item_code }} {{ m.ref_id or '' }}</div>{% endfor %}{% endif %}
+<h3>Tujuan laporan</h3>
+<table class="kv">
+  <tr><td>Hosting / jaringan</td><td>{{ ev.ip.org or ev.ip.asn or '-' }} · abuse: {{ ev.ip.abuse or '-' }}</td></tr>
+  <tr><td>Registrar</td><td>{{ ev.rdap.registrar or '-' }} · abuse: {{ ev.rdap.abuse or '-' }}</td></tr>
+  <tr><td>Aduan konten</td><td>aduankonten.id (Komdigi), trustpositif.komdigi.go.id</td></tr>
+</table>
+{% if ev.ai_report %}<h3>Draf laporan abuse (AI, ditinjau manusia sebelum dikirim)</h3><pre>{{ ev.ai_report }}</pre>{% endif %}
+<h3>Penutup</h3>
+<p>{% if claims.contact %}Kontak: {{ claims.contact }}. {% endif %}Dossier ini dibuat {{ ev.found_at }} dan dapat direproduksi dengan Hydra dari seed yang sama.</p>
+</section>
+</body>
+</html>

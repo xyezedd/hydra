@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Hydra memeriksa domain judi online dan menyusun dossier bukti.">
+  <meta name="theme-color" content="#0b100e">
+  <title>Hydra: pemeriksaan domain judol</title>
+  <link rel="icon" type="image/svg+xml" href="/static/hydra.svg">
+  <link rel="stylesheet" href="/static/app.css?v=22">
+  <script type="module" src="/static/hydra.js?v=17"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Lewati ke konten</a>
+  <header class="top"><div class="wrap"><a class="brand" href="/"><img src="/static/hydra.svg" alt="">Hydra</a><a class="top-link" href="#riwayat">Riwayat</a></div></header>
+  <main id="content">
+    <section class="hero wrap">
+      <div>
+        <h1>Lacak jaringan situs judol</h1>
+        <p class="lead">Hydra mencari situs yang memakai rekening, keyword dan antarmuka yang sama</p>
+        {% if public %}<p class="muted">Maksimal 5 pemeriksaan per hari untuk semua pengunjung, satu pada satu waktu. Pemeriksaan publik memakai bukti HTTP tanpa screenshot langsung. Riwayat tersedia di peramban ini.</p>{% endif %}
+        <form method="post" action="/run">
+          <label for="seed">Domain yang diperiksa</label>
+          <div class="entry">
+            <input id="seed" name="seed" required maxlength="300" placeholder="contoh-domain.id" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus{% if error %} aria-invalid="true" aria-describedby="seed-error"{% endif %}>
+            <button class="btn" type="submit">Periksa</button>
+          </div>
+          {% if error %}<div class="alert" id="seed-error" role="alert">Domain ditolak: {{ error }}</div>{% endif %}
+        </form>
+      </div>
+      <div class="graph" aria-hidden="true"><canvas></canvas></div>
+    </section>
+    <section class="section wrap" id="riwayat">
+      <h2>Riwayat pemeriksaan</h2>
+      {% if gagal %}<div class="alert" role="alert">{{ gagal }}</div>{% endif %}
+      {% if runs %}<div class="history">
+        {% for r in runs %}{% set n = counts.get(r.id) %}<div class="past-item"><a class="past" href="/run/{{ r.id }}">
+          <span class="shot">{% if r.id in shots %}<img src="/run/{{ r.id }}/shot/{{ r.seed }}.jpg" alt="" loading="lazy">{% endif %}</span>
+          <span class="past-name"><strong>{{ r.seed }}</strong><span class="muted">Run #{{ r.id }}, {{ r.started[:16] | replace('T', ' ') }}</span></span>
+          <span class="past-count">{% if n %}<span><b>{{ n.total }}</b> situs terkait, {{ n.kuat }} kuat</span><span class="split" aria-hidden="true"><i class="Kuat" style="flex:{{ n.kuat }}"></i><i class="Sedang" style="flex:{{ n.sedang }}"></i><i style="flex:{{ n.total - n.kuat - n.sedang }}"></i></span>{% else %}<span class="muted">Belum ada situs terkait</span>{% endif %}</span>
+          {% if r.stage != 'Selesai' %}<span class="status {{ r.stage }}">{{ r.stage }}</span>{% endif %}
+        </a>{% if r.id in deletable %}<form class="del" method="post" action="/run/{{ r.id }}/hapus" data-name="{{ r.seed }} (run #{{ r.id }})"><button type="submit" aria-label="Hapus {{ r.seed }}, run #{{ r.id }}">Hapus</button></form>{% endif %}</div>{% endfor %}
+      </div>{% else %}<div class="empty">Belum ada pemeriksaan. Masukkan domain pertama di atas.</div>{% endif %}
+    </section>
+  </main>
+</body>
+</html>

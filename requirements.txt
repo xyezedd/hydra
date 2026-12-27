@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+jinja2
+python-multipart
+httpx
+selectolax
+tldextract
+PyYAML
+Pillow
+ImageHash
+scikit-learn
+joblib
+pypdf

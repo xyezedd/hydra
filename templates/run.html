@@ -1,0 +1,88 @@
+{% from '_map.html' import network %}
+{% set asleep = r.stage == 'Selesai' %}
+{% set names = {'bank': 'Rekening', 'ewallet': 'E-wallet', 'qris': 'QRIS', 'va': 'Virtual account', 'payname': 'Nama rekening', 'wa': 'WhatsApp', 'tg': 'Telegram', 'tracker': 'ID pelacak', 'asset': 'Berkas', 'favicon': 'Favicon', 'apk': 'APK', 'phrase': 'Kalimat', 'link': 'Tautan', 'redirect': 'Pengalihan', 'name': 'Pola nama', 'dork': 'Pencarian web', 'theme': 'Tema', 'generator': 'Generator', 'ip': 'IP', 'ns': 'Nameserver', 'asn': 'ASN', 'assethost': 'Host berkas', 'simdom': 'Struktur mirip', 'simtext': 'Teks mirip', 'certsan': 'Sertifikat', 'phash': 'Tampilan mirip'} %}
+{% set pay = ('bank', 'ewallet', 'qris', 'va', 'payname') %}
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if not done %}<noscript><meta http-equiv="refresh" content="4"></noscript>{% endif %}
+  <meta name="theme-color" content="#0b100e">
+  <title>{{ r.seed }} | Hydra</title>
+  <link rel="icon" type="image/svg+xml" href="/static/hydra.svg">
+  <link rel="stylesheet" href="/static/app.css?v=22">
+  <script type="module" src="/static/hydra.js?v=17"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Lewati ke konten</a>
+  <header class="top"><div class="wrap"><a class="brand" href="/"><img src="/static/hydra.svg" alt="">Hydra</a><a class="top-link" href="/">Periksa domain lain</a></div></header>
+  <main class="wrap" id="content">
+    <section class="run-head">
+      <div><h1>{{ r.seed }}</h1><div class="meta" data-live="meta"><span class="status {{ r.stage }}">{{ r.stage }}</span><span>Run #{{ r.id }}, dimulai {{ r.started[:16] | replace('T', ' ') }}</span></div></div>
+      {% if asleep and ev %}<dl class="stats">
+        <div><dt>Situs terkait</dt><dd>{{ ev.members | length }}</dd></div>
+        <div><dt>Tautan kuat</dt><dd>{{ ev.members | selectattr('level', 'equalto', 'Kuat') | list | length }}</dd></div>
+        <div><dt>Rekening</dt><dd>{{ ev.payments | length }}</dd></div>
+        <div><dt>Klaim</dt><dd>{{ claims.claims | length if claims else 0 }}</dd></div>
+      </dl>{% else %}
+      <div class="progress" data-live="progress">
+        <div class="progress-text"><span>{% if r.stage == 'Selesai' %}Pemeriksaan selesai{% elif r.stage == 'Gagal' %}Pemeriksaan berhenti{% elif idx < 0 %}Dalam antrean{% else %}Tahap {{ idx + 1 }} dari {{ stages | length }}{% endif %}</span><span>{{ progress }}%</span></div>
+        <div class="bar" role="progressbar" aria-label="Progres pemeriksaan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress }}" aria-valuetext="{{ r.stage }}"><span class="{{ '' if done else 'running' }}" style="width: {{ progress }}%"></span></div>
+        <ol class="steps" aria-label="Tahap pemeriksaan">{% for s in stages %}<li class="{{ 'done' if loop.index0 < idx else 'now' if loop.index0 == idx else '' }}"{% if loop.index0 == idx %} aria-current="step"{% endif %}>{{ s }}</li>{% endfor %}</ol>
+      </div>{% endif %}
+    </section>
+    {% if not done %}
+    <section class="hunt">
+      {% include '_dragon.html' %}
+      <div class="hunt-text">
+        <div data-live="stage" role="status"><h2>{{ {'Recon': 'Membaca situs target', 'Enum': 'Mencari domain terkait', 'Fingerprint': 'Mencocokkan sidik jari situs', 'Fetch': 'Membuka situs kandidat', 'Cluster': 'Menyusun jaringan', 'Report': 'Menulis dossier'}.get(r.stage, 'Menunggu giliran') }}<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></h2></div>
+        <p class="hunt-log" data-live="last">{{ logs[-1] if logs else 'Pemeriksaan segera dimulai.' }}</p>
+        {% for p in problems %}<div class="alert">{{ p }}</div>{% endfor %}
+        <div class="alert offline" role="alert" hidden>Server Hydra tidak merespons. Halaman ini terus mencoba menyambung.</div>
+      </div>
+    </section>
+    {% endif %}
+    {% if r.error %}<div class="alert" role="alert">Gagal: {{ r.error }}</div>{% endif %}
+    {% if ev or claims %}
+    <section class="board{{ '' if ev and claims else ' solo' }}">
+      {% if ev %}{{ network(r.id, r.seed, ev.seed_shot, ev.members) }}{% endif %}
+      {% if claims %}<div class="panel">
+        <div class="panel-head"><h2>Hasil</h2>{% if asleep %}{% include '_dragon.html' %}{% endif %}</div>
+        <a class="btn" href="/run/{{ r.id }}/file/dossier.pdf">Unduh dossier PDF</a>
+        <div class="files"><a href="/run/{{ r.id }}/file/claims.json">claims.json</a><a href="/run/{{ r.id }}/file/links.txt">Daftar domain</a><a href="/run/{{ r.id }}/file/evidence.json">Data mentah</a></div>
+        {% if claims.claims %}<div class="claims" tabindex="0" role="region" aria-label="Daftar klaim"><table><thead><tr><th scope="col">Klaim</th><th scope="col">Halaman PDF</th></tr></thead><tbody>{% for c in claims.claims %}<tr><td class="mono">{{ c.item_code }}{% if c.ref_id %}<br><span class="muted">{{ c.ref_id }}</span>{% endif %}</td><td>{{ c.evidence_page }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">Tidak ada klaim yang cukup bukti.</p>{% endif %}
+        <p class="note">{% if not problems %}Format klaim dan nomor halaman PDF sudah dicek. {% endif %}Tinjau buktinya sebelum dikirim.</p>
+      </div>{% endif %}
+    </section>
+    {% endif %}
+    {% if ev %}
+    <section class="section sites">
+      <div class="section-head"><h2>Situs terkait</h2>
+        {% if ev.members %}<fieldset class="filter"><legend class="hide">Saring menurut level</legend>
+          <label><input type="radio" name="level" id="lv-semua" checked>Semua {{ ev.members | length }}</label>
+          <label><input type="radio" name="level" id="lv-kuat">Kuat {{ ev.members | selectattr('level', 'equalto', 'Kuat') | list | length }}</label>
+          <label><input type="radio" name="level" id="lv-sedang">Sedang {{ ev.members | selectattr('level', 'equalto', 'Sedang') | list | length }}</label>
+          <label><input type="radio" name="level" id="lv-ragu">Tidak yakin {{ ev.members | selectattr('level', 'equalto', 'Tidak yakin') | list | length }}</label>
+        </fieldset>{% endif %}
+      </div>
+      <div class="site-list">{% for m in ev.members %}<article class="site {{ m.level }}" id="situs-{{ loop.index }}">
+        {% if m.shot %}<a class="shot" href="/run/{{ r.id }}/shot/{{ m.shot.split('/')[-1] }}"><img src="/run/{{ r.id }}/shot/{{ m.shot.split('/')[-1] }}" alt="Screenshot {{ m.host }}" loading="lazy"></a>{% else %}<div class="shot">Tanpa screenshot</div>{% endif %}
+        <div class="site-main">
+          <h3>{{ m.host }}</h3>
+          <p class="muted">{{ (m.title or 'Tanpa judul')[:90] }}</p>
+          {% if m.signals %}<ul class="chips" aria-label="Ciri yang sama">{% for kind, group in m.signals | groupby('kind') %}<li{% if kind in pay %} class="pay"{% endif %}>{{ names.get(kind, kind) }}{% if group | length > 1 %} ×{{ group | length }}{% endif %}</li>{% endfor %}</ul>
+          <details><summary>Lihat ciri yang sama</summary><dl class="values">{% for kind, group in m.signals | groupby('kind') %}<dt>{{ names.get(kind, kind) }}</dt>{% for s in group %}<dd>{{ s.value }}</dd>{% endfor %}{% endfor %}</dl></details>{% endif %}
+        </div>
+        <div class="site-score"><span class="status {{ m.level }}">{{ m.level }}</span><span><b>{{ m.tautan }}</b> skor tautan</span><span class="muted">Isi: {{ (m.label or '-') | replace('_', ' ') }}</span></div>
+      </article>{% else %}<div class="empty">Tidak ada situs lain dengan ciri yang sama.</div>{% endfor %}</div>
+    </section>
+    {% endif %}
+    <section class="section">
+      <h2>Catatan pemeriksaan</h2>
+      <details{{ '' if r.stage == 'Selesai' else ' open' }}><summary>Tampilkan catatan</summary><pre class="logs" data-live="logs" tabindex="0">{% for l in logs %}{{ l }}
+{% endfor %}</pre></details>
+    </section>
+  </main>
+</body>
+</html>

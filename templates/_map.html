@@ -1,0 +1,14 @@
+{# Peta jaringan: seed di tengah, sampai 8 situs terkait di sekelilingnya. Koordinat dalam kanvas 400x300. #}
+{% macro network(rid, seed, seed_shot, members) %}
+{% set spots = [(60, 48), (340, 48), (60, 252), (340, 252), (200, 36), (200, 264), (52, 150), (348, 150)] %}
+{% set shown = members[:8] %}
+<div class="map">
+  <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">{% for m in shown %}{% set d = "M200 150L%d %d" % spots[loop.index0] %}<path class="wire {{ m.level }}" pathLength="1" style="--i:{{ loop.index0 }}" d="{{ d }}"/>{% if m.level == 'Kuat' %}<path class="pulse" pathLength="1" style="--i:{{ loop.index0 }}" d="{{ d }}"/>{% endif %}{% endfor %}</svg>
+  <a class="node seed" href="/run/{{ rid }}" style="left:50%;top:50%">
+    <span class="shot">{% if seed_shot %}<img src="/run/{{ rid }}/shot/{{ seed_shot.split('/')[-1] }}" alt="">{% endif %}</span><span class="node-name">{{ seed }}</span>
+  </a>
+  {% for m in shown %}<a class="node {{ m.level }}" href="/run/{{ rid }}#situs-{{ loop.index }}" title="{{ m.host }}" style="--i:{{ loop.index0 }};left:{{ spots[loop.index0][0] / 4 }}%;top:{{ spots[loop.index0][1] / 3 }}%">
+    <span class="shot">{% if m.shot %}<img src="/run/{{ rid }}/shot/{{ m.shot.split('/')[-1] }}" alt="">{% endif %}</span><span class="node-name">{{ m.host }}</span>
+  </a>{% endfor %}
+</div>
+{% endmacro %}

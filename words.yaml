@@ -1,0 +1,166 @@
+# Daftar kata detektor (rules.py). Semua huruf kecil. Tebakan awal, setel dari data nyata.
+kuat:
+  - slot gacor
+  - slot online
+  - situs slot
+  - maxwin
+  - rtp live
+  - rtp slot
+  - scatter
+  - togel
+  - toto
+  - bandar
+  - pasaran
+  - keluaran hk
+  - keluaran sgp
+  - keluaran sdy
+  - prediksi togel
+  - live casino
+  - sbobet
+  - sabung ayam
+  - pragmatic play
+  - pg soft
+  - mahjong ways
+  - gates of olympus
+  - starlight princess
+  - bonus new member
+  - link alternatif
+  - judi bola
+  - parlay
+  - jackpot
+  - gacor
+  - bet 200
+  - spaceman
+  - zeus
+transaksi:
+  - deposit
+  - depo
+  - withdraw
+  - min wd
+  - rekening
+  - tanpa potongan
+  - via pulsa
+  - via dana
+  - via ovo
+  - qris
+  - e-wallet
+  - bonus
+  - cashback
+  - rollingan
+  - daftar
+negatif:
+  - berita
+  - redaksi
+  - wartawan
+  - penulis
+  - edukasi
+  - bahaya
+  - kecanduan
+  - satgas
+  - ditangkap
+  - tersangka
+  - polisi
+  - polda
+  - polres
+  - kepolisian
+  - memblokir
+  - pemberantasan
+  - berantas
+  - pasal 303
+  - ancaman pidana
+  - komdigi
+  - kominfo
+  - ojk
+  - artikel
+  - jurnal
+  - skripsi
+# Domain platform besar: bukan kandidat klaster
+abaikan:
+  - google.com
+  - googleapis.com
+  - gstatic.com
+  - googletagmanager.com
+  - google-analytics.com
+  - doubleclick.net
+  - youtube.com
+  - facebook.com
+  - fbcdn.net
+  - instagram.com
+  - twitter.com
+  - x.com
+  - tiktok.com
+  - whatsapp.com
+  - wa.me
+  - t.me
+  - telegram.me
+  - telegram.org
+  - cloudflare.com
+  - cloudflareinsights.com
+  - jsdelivr.net
+  - cdnjs.com
+  - jquery.com
+  - bootstrapcdn.com
+  - fontawesome.com
+  - unpkg.com
+  - wikipedia.org
+  - apple.com
+  - microsoft.com
+  - bing.com
+  - livechatinc.com
+  - tawk.to
+  - histats.com
+  - yandex.ru
+  - bit.ly
+  - linktr.ee
+  - amazonaws.com
+  - wordpress.org
+  - gravatar.com
+  - w3.org
+  - schema.org
+  - googleusercontent.com
+  - imgur.com
+  - ibb.co
+  - postimg.cc
+  - wp.com
+  - wordpress.com
+  - blogger.com
+  - blogspot.com
+  - shopee.co.id
+  - tokopedia.com
+  - play.google.com
+# Kata di judul yang bukan nama merek
+generik:
+  - slot
+  - situs
+  - link
+  - login
+  - daftar
+  - judi
+  - agen
+  - bandar
+  - home
+  - beranda
+  - welcome
+  - official
+  - resmi
+  - index
+  - the
+  - rtp
+  - bonus
+  - promo
+  - live
+  - game
+  - games
+  - casino
+  - toto
+  - togel
+  - gacor
+  - akses
+  - not
+  - just
+  - 403
+  - 404
+  - error
+  - attention
+  - access
+  - page
